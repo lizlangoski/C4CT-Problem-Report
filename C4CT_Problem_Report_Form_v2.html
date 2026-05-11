@@ -1,0 +1,906 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>C4CT Problem Report</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Arial,sans-serif;font-size:15px;color:#1A1A2E;background:#F8F6F2;min-height:100vh;display:flex;align-items:flex-start;justify-content:center;padding:2rem 1rem}
+.frame{width:100%;max-width:680px}
+
+.form-header{background:#93282C;color:#fff;border-radius:10px 10px 0 0;padding:20px 24px 18px}
+.form-header h1{font-size:18px;font-weight:700;display:flex;align-items:center;gap:10px;letter-spacing:.01em}
+.form-header p{font-size:13px;opacity:.8;margin-top:4px}
+
+.progress{display:flex;background:#fff;border-left:1px solid #e0e0e0;border-right:1px solid #e0e0e0}
+.pip{flex:1;padding:9px 4px 7px;text-align:center;font-size:10px;color:#aaa;border-right:1px solid #e8e8e8;border-bottom:2px solid transparent;transition:all .2s;cursor:default}
+.pip:last-child{border-right:none}
+.pip .n{display:block;font-size:14px;font-weight:700;margin-bottom:1px}
+.pip.active{color:#93282C;border-bottom-color:#93282C}
+.pip.done{color:#3B6D11;background:#F4FAF0;border-bottom-color:#3B6D11}
+
+.form-body{background:#fff;border:1px solid #e0e0e0;border-top:none;border-radius:0 0 10px 10px;padding:24px}
+.panel{display:none}.panel.active{display:block}
+h2{font-size:16px;font-weight:700;margin-bottom:16px;color:#1A1A2E}
+
+.field-label{font-size:12px;font-weight:700;color:#666;display:block;margin-top:16px;margin-bottom:5px;text-transform:uppercase;letter-spacing:.04em}
+.field-label:first-of-type{margin-top:0}
+select,input[type=text],textarea{width:100%;border:1px solid #d0d0d0;border-radius:6px;padding:9px 12px;font-size:14px;font-family:Arial,sans-serif;color:#1A1A2E;background:#fff;transition:border-color .15s;outline:none}
+select:focus,input:focus,textarea:focus{border-color:#93282C;box-shadow:0 0 0 3px rgba(147,40,44,.1)}
+textarea{resize:vertical;line-height:1.5;min-height:80px}
+.char-ct{font-size:11px;color:#aaa;text-align:right;margin-top:3px}
+
+.radio-group{display:flex;flex-direction:column;gap:8px;margin-top:4px}
+.ropt{display:flex;align-items:flex-start;gap:12px;padding:11px 14px;border:1px solid #e0e0e0;border-radius:8px;cursor:pointer;transition:all .15s}
+.ropt:hover{border-color:#93282C;background:#FDF6F6}
+.ropt.sel{border-color:#93282C;background:#FDF6F6;box-shadow:0 0 0 1px #93282C}
+.ropt input{margin-top:3px;accent-color:#93282C;flex-shrink:0}
+.rl{font-size:14px;font-weight:700;color:#1A1A2E}
+.rd{font-size:12px;color:#777;line-height:1.4;margin-top:2px}
+
+.check-group{display:flex;flex-direction:column;gap:6px;margin-top:4px}
+.copt{display:flex;align-items:center;gap:10px;padding:9px 12px;border:1px solid #e0e0e0;border-radius:6px;cursor:pointer;font-size:14px;transition:all .15s}
+.copt:hover{border-color:#93282C;background:#FDF6F6}
+.copt input{accent-color:#93282C;flex-shrink:0}
+
+.div{border:none;border-top:1px solid #eee;margin:20px 0}
+.sec{font-size:11px;font-weight:700;color:#aaa;text-transform:uppercase;letter-spacing:.06em;margin-bottom:10px;margin-top:20px}
+.sec:first-child{margin-top:0}
+
+.btn-row{display:flex;gap:10px;margin-top:24px;justify-content:flex-end}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:10px 20px;border-radius:6px;font-size:14px;font-weight:700;cursor:pointer;transition:all .15s;border:1px solid #d0d0d0;background:#fff;color:#1A1A2E;font-family:Arial,sans-serif}
+.btn:hover{background:#f5f5f5}
+.btn:active{transform:scale(.98)}
+.btn.primary{background:#93282C;border-color:#93282C;color:#fff}
+.btn.primary:hover{background:#7A1F22}
+.btn:disabled{opacity:.5;cursor:not-allowed;pointer-events:none}
+
+.chip{display:inline-flex;align-items:center;font-size:12px;font-weight:700;padding:3px 10px;border-radius:12px;margin-right:6px;margin-top:4px}
+.c-red{background:#FCEBEB;color:#791F1F}
+.c-amber{background:#FAEEDA;color:#633806}
+.c-green{background:#EAF3DE;color:#27500A}
+.c-blue{background:#E6F1FB;color:#0C447C}
+.c-gray{background:#F1EFE8;color:#5F5E5A}
+
+.err{font-size:12px;color:#A32D2D;margin-top:5px;display:none}
+.err.show{display:block}
+
+.notice{font-size:13px;color:#666;background:#F8F6F2;border-radius:6px;padding:11px 14px;border:1px solid #e0e0e0;line-height:1.5;margin-top:12px}
+
+/* ── AI Analysis Step ── */
+.ai-loading{text-align:center;padding:2.5rem 1rem}
+.ai-spinner{width:40px;height:40px;border:3px solid #e8e0d8;border-top-color:#93282C;border-radius:50%;animation:spin .9s linear infinite;margin:0 auto 16px}
+.ai-status{font-size:13px;color:#666;margin-top:8px;min-height:20px;transition:opacity .3s}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+.ai-result-card{border:1px solid #e0e0e0;border-radius:10px;overflow:hidden;margin-bottom:16px}
+.ai-result-header{background:#F8F6F2;padding:12px 16px;border-bottom:1px solid #e0e0e0;display:flex;align-items:center;justify-content:space-between}
+.ai-result-header-title{font-size:12px;font-weight:700;color:#888;text-transform:uppercase;letter-spacing:.05em;display:flex;align-items:center;gap:8px}
+.ai-badge{font-size:11px;font-weight:700;padding:3px 9px;border-radius:10px;background:#EAF3DE;color:#27500A;display:inline-flex;align-items:center;gap:4px}
+.ai-field{padding:14px 16px;border-bottom:1px solid #f0f0f0}
+.ai-field:last-child{border-bottom:none}
+.ai-field-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:8px}
+.ai-field-label{font-size:12px;font-weight:700;color:#666;text-transform:uppercase;letter-spacing:.04em}
+.ai-field-value{display:flex;align-items:center;gap:8px}
+.ai-reasoning{font-size:13px;color:#777;line-height:1.5;background:#FAFAF8;border-radius:6px;padding:9px 12px;border-left:3px solid #e0d8d0}
+.ai-override{margin-top:10px}
+.ai-override-label{font-size:12px;color:#93282C;font-weight:700;margin-bottom:6px;cursor:pointer;display:inline-flex;align-items:center;gap:5px}
+.ai-override-label:hover{text-decoration:underline}
+.override-opts{display:none;margin-top:6px}
+.override-opts.open{display:flex;flex-wrap:wrap;gap:6px}
+.override-btn{font-size:12px;font-weight:700;padding:5px 12px;border-radius:6px;border:1px solid #d0d0d0;background:#fff;cursor:pointer;transition:all .15s;font-family:Arial,sans-serif;color:#1A1A2E}
+.override-btn:hover{border-color:#93282C;background:#FDF6F6}
+.override-btn.chosen{border-color:#93282C;background:#93282C;color:#fff}
+.override-btn.override-active{border-color:#C9A84C;background:#FDF8EE;color:#633806}
+
+.ai-error-box{background:#FCEBEB;border:1px solid #F0BFBF;border-radius:8px;padding:16px;text-align:center;margin:12px 0}
+.ai-error-box p{font-size:13px;color:#791F1F;line-height:1.5}
+
+.sol-rec{border-left:3px solid #185FA5;padding:10px 14px;background:#E6F1FB;border-radius:0 6px 6px 0;margin:12px 0}
+.sol-name{font-size:15px;font-weight:700;color:#0C447C}
+.sol-def{font-size:12px;color:#185FA5;margin-top:3px;line-height:1.4}
+
+.review-card{border:1px solid #e0e0e0;border-radius:8px;padding:14px 16px;margin-bottom:12px}
+.rc-title{font-size:11px;font-weight:700;color:#aaa;text-transform:uppercase;letter-spacing:.05em;margin-bottom:10px}
+.rf{display:flex;gap:12px;padding:5px 0;border-bottom:1px solid #f0f0f0;font-size:13px}
+.rf:last-child{border-bottom:none}
+.rk{color:#888;width:150px;flex-shrink:0}
+.rv{color:#1A1A2E;line-height:1.4}
+.rv.overridden{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.override-tag{font-size:10px;font-weight:700;background:#FAEEDA;color:#633806;padding:2px 7px;border-radius:8px}
+
+.submitting{text-align:center;padding:2rem 0}
+.spin{width:36px;height:36px;border:3px solid #e0e0e0;border-top-color:#93282C;border-radius:50%;animation:spin .8s linear infinite;margin:0 auto 12px}
+.confirm-icon{width:52px;height:52px;background:#EAF3DE;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 12px;font-size:26px}
+</style>
+</head>
+<body>
+<div class="frame">
+
+<div class="form-header">
+  <h1>
+    <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+    C4CT Problem Report
+  </h1>
+  <p>Submit a course issue to the Instructional Design team</p>
+</div>
+
+<div class="progress" role="navigation" aria-label="Report steps">
+  <div class="pip active" id="pip1"><span class="n">1</span>Reporter</div>
+  <div class="pip" id="pip2"><span class="n">2</span>Problem</div>
+  <div class="pip" id="pip3"><span class="n">3</span>Details</div>
+  <div class="pip" id="pip4"><span class="n">4</span>Analysis</div>
+  <div class="pip" id="pip5"><span class="n">5</span>Solution</div>
+  <div class="pip" id="pip6"><span class="n">6</span>Review</div>
+</div>
+
+<div class="form-body">
+
+<!-- STEP 1 ─────────────────────────────────────────────────── -->
+<div class="panel active" id="panel1">
+  <h2>Who is reporting this problem?</h2>
+
+  <label class="field-label" for="r-role">Your team</label>
+  <select id="r-role" onchange="buildNameList()">
+    <option value="">Select team…</option>
+    <option value="instructor">Instructor Team</option>
+    <option value="id">Instructional Design Team</option>
+    <option value="other">Other</option>
+  </select>
+
+  <div id="name-select-wrap" style="display:none">
+    <label class="field-label" for="r-name">Your name</label>
+    <select id="r-name"><option value="">Select name…</option></select>
+  </div>
+  <div id="name-text-wrap" style="display:none">
+    <label class="field-label" for="r-other">Your name</label>
+    <input type="text" id="r-other" placeholder="Enter your name">
+  </div>
+  <div class="err" id="e1a">Please select your team and name.</div>
+
+  <hr class="div">
+  <div class="sec">How was this problem identified?</div>
+  <div class="radio-group">
+    <label class="ropt"><input type="radio" name="disc" value="Proactively identified">
+      <div><div class="rl">Proactively identified</div><div class="rd">You noticed the issue on your own</div></div></label>
+    <label class="ropt"><input type="radio" name="disc" value="C4CT Support">
+      <div><div class="rl">C4CT Support</div><div class="rd">A learner or colleague reported it through support</div></div></label>
+  </div>
+  <div class="err" id="e1b">Please select how the problem was identified.</div>
+
+  <div class="btn-row"><button class="btn primary" onclick="go(2)">Continue →</button></div>
+</div>
+
+<!-- STEP 2 ─────────────────────────────────────────────────── -->
+<div class="panel" id="panel2">
+  <h2>Describe the problem</h2>
+
+  <div class="sec">Which course and activity?</div>
+  <div style="display:flex;gap:10px">
+    <div style="flex:1">
+      <label class="field-label" for="course-sel" style="margin-top:0">Course</label>
+      <select id="course-sel">
+        <option value="">Select course…</option>
+        <option value="Course 1">Course 1 — Getting Started</option>
+        <option value="Course 2">Course 2 — System Assembly</option>
+        <option value="Course 3">Course 3 — Software and Configuration</option>
+        <option value="Course 4">Course 4 — Lighting and More</option>
+        <option value="Course 5">Course 5 — Zigbee and Room Endpoints</option>
+        <option value="Course 6">Course 6 — Advanced Configuration</option>
+        <option value="Course 7">Course 7 — Programming</option>
+        <option value="Course 8">Course 8 — Putting It All Together</option>
+        <option value="Final Exam">Final Practical Exam</option>
+        <option value="Multiple">Multiple courses</option>
+      </select>
+    </div>
+    <div style="flex:1">
+      <label class="field-label" for="activity-id" style="margin-top:0">Activity / slide ID <span style="font-weight:400;text-transform:none;letter-spacing:0">(optional)</span></label>
+      <input type="text" id="activity-id" placeholder="e.g. C4CT-C4-020-110-HOA or 4.14">
+    </div>
+  </div>
+  <div class="err" id="e2a">Please select a course.</div>
+
+  <hr class="div">
+  <div class="sec">Description</div>
+  <textarea id="brief" rows="4" maxlength="800" placeholder="Describe the problem clearly. Include what is currently shown or said, and what is wrong or missing. The more specific you are, the more accurate the analysis will be." oninput="cc('brief','cc1',800)"></textarea>
+  <div class="char-ct" id="cc1">0 / 800</div>
+  <div class="err" id="e2b">Please enter a description.</div>
+
+  <div class="btn-row">
+    <button class="btn" onclick="go(1)">← Back</button>
+    <button class="btn primary" onclick="go(3)">Continue →</button>
+  </div>
+</div>
+
+<!-- STEP 3 ─────────────────────────────────────────────────── -->
+<div class="panel" id="panel3">
+  <h2>Problem details</h2>
+
+  <div class="sec">Version(s) affected</div>
+  <div class="radio-group" id="ver-group">
+    <label class="ropt"><input type="radio" name="ver" value="online" onchange="buildMaterials()">
+      <div><div class="rl">C4CT Online</div><div class="rd">Course scripts, online workbook, or videos</div></div></label>
+    <label class="ropt"><input type="radio" name="ver" value="live" onchange="buildMaterials()">
+      <div><div class="rl">C4CT Live</div><div class="rd">Impacts the slide deck or print workbook</div></div></label>
+    <label class="ropt"><input type="radio" name="ver" value="both" onchange="buildMaterials()">
+      <div><div class="rl">Both versions</div><div class="rd">Any combination of materials from both versions, including the final practical exam</div></div></label>
+  </div>
+  <div class="err" id="e3a">Please select which version is affected.</div>
+
+  <div id="mats-wrap" style="display:none;margin-top:16px">
+    <div class="sec">Materials affected</div>
+    <div id="mats-list" class="check-group"></div>
+  </div>
+
+  <hr class="div">
+  <div class="sec">Additional details <span style="font-weight:400;text-transform:none;letter-spacing:0">(optional)</span></div>
+  <textarea id="addl" rows="3" maxlength="1000" placeholder="Any further context: page numbers, timestamps, screenshots available, etc." oninput="cc('addl','cc2',1000)"></textarea>
+  <div class="char-ct" id="cc2">0 / 1000</div>
+
+  <div class="btn-row">
+    <button class="btn" onclick="go(2)">← Back</button>
+    <button class="btn primary" onclick="go(4)">Analyze →</button>
+  </div>
+</div>
+
+<!-- STEP 4 ─────────────────────────────────────────────────── -->
+<div class="panel" id="panel4">
+  <h2>AI Analysis</h2>
+
+  <!-- Loading state -->
+  <div id="ai-loading" class="ai-loading">
+    <div class="ai-spinner"></div>
+    <div style="font-weight:700;font-size:14px;color:#1A1A2E">Analyzing your report…</div>
+    <div class="ai-status" id="ai-status-msg">Reading course materials</div>
+  </div>
+
+  <!-- Error state -->
+  <div id="ai-error" style="display:none">
+    <div class="ai-error-box">
+      <p><strong>Analysis unavailable.</strong> The AI analysis could not be completed.<br>You can enter the analysis values manually below, or go back and try again.</p>
+    </div>
+    <div id="manual-fallback"></div>
+  </div>
+
+  <!-- Results state -->
+  <div id="ai-results" style="display:none">
+    <p style="font-size:13px;color:#666;margin-bottom:16px;line-height:1.6">The analysis below was determined automatically based on your description and the course materials. Review each field — you can override any value if it doesn't match your assessment.</p>
+
+    <div class="ai-result-card">
+      <div class="ai-result-header">
+        <div class="ai-result-header-title">
+          <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+          AI-determined values
+        </div>
+        <div class="ai-badge">✓ Analysis complete</div>
+      </div>
+
+      <!-- Problem Type -->
+      <div class="ai-field" id="field-ptype">
+        <div class="ai-field-top">
+          <div class="ai-field-label">Problem type</div>
+          <div class="ai-field-value">
+            <span class="chip c-blue" id="chip-ptype"></span>
+          </div>
+        </div>
+        <div class="ai-reasoning" id="reason-ptype"></div>
+        <div class="ai-override">
+          <div class="ai-override-label" onclick="toggleOverride('ptype')">▸ Override</div>
+          <div class="override-opts" id="override-ptype">
+            <button class="override-btn" onclick="setOverride('ptype','Inaccuracy')">Inaccuracy</button>
+            <button class="override-btn" onclick="setOverride('ptype','Process')">Process</button>
+            <button class="override-btn" onclick="setOverride('ptype','Improvement')">Improvement</button>
+            <button class="override-btn" onclick="setOverride('ptype','Aesthetic')">Aesthetic</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Severity -->
+      <div class="ai-field" id="field-sev">
+        <div class="ai-field-top">
+          <div class="ai-field-label">Severity</div>
+          <div class="ai-field-value">
+            <span class="chip" id="chip-sev"></span>
+          </div>
+        </div>
+        <div class="ai-reasoning" id="reason-sev"></div>
+        <div class="ai-override">
+          <div class="ai-override-label" onclick="toggleOverride('sev')">▸ Override</div>
+          <div class="override-opts" id="override-sev">
+            <button class="override-btn" onclick="setOverride('sev','High')">High</button>
+            <button class="override-btn" onclick="setOverride('sev','Medium')">Medium</button>
+            <button class="override-btn" onclick="setOverride('sev','Low')">Low</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Effort -->
+      <div class="ai-field" id="field-eff">
+        <div class="ai-field-top">
+          <div class="ai-field-label">Effort to resolve</div>
+          <div class="ai-field-value">
+            <span class="chip" id="chip-eff"></span>
+          </div>
+        </div>
+        <div class="ai-reasoning" id="reason-eff"></div>
+        <div class="ai-override">
+          <div class="ai-override-label" onclick="toggleOverride('eff')">▸ Override</div>
+          <div class="override-opts" id="override-eff">
+            <button class="override-btn" onclick="setOverride('eff','High')">High</button>
+            <button class="override-btn" onclick="setOverride('eff','Medium')">Medium</button>
+            <button class="override-btn" onclick="setOverride('eff','Low')">Low</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Prevalence -->
+      <div class="ai-field" id="field-prev">
+        <div class="ai-field-top">
+          <div class="ai-field-label">Prevalence</div>
+          <div class="ai-field-value">
+            <span class="chip" id="chip-prev"></span>
+          </div>
+        </div>
+        <div class="ai-reasoning" id="reason-prev"></div>
+        <div class="ai-override">
+          <div class="ai-override-label" onclick="toggleOverride('prev')">▸ Override</div>
+          <div class="override-opts" id="override-prev">
+            <button class="override-btn" onclick="setOverride('prev','High')">High</button>
+            <button class="override-btn" onclick="setOverride('prev','Medium')">Medium</button>
+            <button class="override-btn" onclick="setOverride('prev','Low')">Low</button>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /ai-result-card -->
+  </div><!-- /ai-results -->
+
+  <div class="btn-row" id="step4-btns" style="display:none">
+    <button class="btn" onclick="go(3)">← Back</button>
+    <button class="btn primary" onclick="go(5)">Continue →</button>
+  </div>
+</div>
+
+<!-- STEP 5 ─────────────────────────────────────────────────── -->
+<div class="panel" id="panel5">
+  <h2>Proposed solution</h2>
+  <div id="sol-rec"></div>
+  <div class="sec">Confirm or adjust solution type</div>
+  <div class="radio-group">
+    <label class="ropt"><input type="radio" name="sol" value="bandage">
+      <div><div class="rl">Bandage</div><div class="rd">Implement an immediate, temporary fix now; plan a permanent solution for the next major update</div></div></label>
+    <label class="ropt"><input type="radio" name="sol" value="medicate">
+      <div><div class="rl">Medicate</div><div class="rd">Implement an immediate, permanent correction now; no further action needed</div></div></label>
+    <label class="ropt"><input type="radio" name="sol" value="trauma-surgery">
+      <div><div class="rl">Trauma surgery</div><div class="rd">Take time now to implement a polished, permanent solution as soon as possible</div></div></label>
+    <label class="ropt"><input type="radio" name="sol" value="elective-surgery">
+      <div><div class="rl">Elective surgery</div><div class="rd">No immediate action needed; plan a permanent solution for the next update</div></div></label>
+    <label class="ropt"><input type="radio" name="sol" value="waiting-room">
+      <div><div class="rl">Waiting room</div><div class="rd">No immediate action needed; add to the backlog to address when time allows</div></div></label>
+  </div>
+  <div class="err" id="e5a">Please select a solution type.</div>
+  <hr class="div">
+  <div class="sec">Solution notes <span style="font-weight:400;text-transform:none;letter-spacing:0">(optional)</span></div>
+  <textarea id="solnotes" rows="3" maxlength="1000" placeholder="Describe the proposed fix, workaround, or any relevant steps…" oninput="cc('solnotes','cc3',1000)"></textarea>
+  <div class="char-ct" id="cc3">0 / 1000</div>
+  <div class="btn-row">
+    <button class="btn" onclick="go(4)">← Back</button>
+    <button class="btn primary" onclick="go(6)">Review →</button>
+  </div>
+</div>
+
+<!-- STEP 6 ─────────────────────────────────────────────────── -->
+<div class="panel" id="panel6">
+  <h2>Review and submit</h2>
+  <div id="review-body"></div>
+  <div class="notice">Once submitted, the full Instructional Design team will be notified by email. Your report will appear in the C4CT Problem Report Tracker with a status of <strong>Open</strong>.</div>
+  <div class="btn-row">
+    <button class="btn" onclick="go(5)">← Back</button>
+    <button class="btn primary" id="submit-btn" onclick="submitReport()">Submit report →</button>
+  </div>
+</div>
+
+<!-- Sending ──────────────────────────────────────────────────── -->
+<div class="panel" id="panel-sending">
+  <div class="submitting">
+    <div class="spin"></div>
+    <div style="font-weight:700;font-size:15px;margin-bottom:6px">Submitting your report…</div>
+    <div style="font-size:13px;color:#777">This will only take a moment.</div>
+  </div>
+</div>
+
+<!-- Confirmation ─────────────────────────────────────────────── -->
+<div class="panel" id="panel-done">
+  <div class="submitting">
+    <div class="confirm-icon">✓</div>
+    <div style="font-weight:700;font-size:16px;margin-bottom:6px">Report submitted</div>
+    <div style="font-size:13px;color:#777;margin-bottom:14px">Your report ID:</div>
+    <div id="conf-id" style="font-family:monospace;font-size:15px;font-weight:700;background:#F8F6F2;border:1px solid #e0e0e0;border-radius:6px;padding:6px 16px;display:inline-block;margin-bottom:20px;color:#1A1A2E"></div>
+    <div style="font-size:13px;color:#777;max-width:380px;margin:0 auto 20px;line-height:1.6">The Instructional Design team has been notified. A team member will review this report and update its status in the tracker.</div>
+    <button class="btn primary" onclick="resetForm()">Submit another report</button>
+  </div>
+</div>
+
+</div><!-- /form-body -->
+</div><!-- /frame -->
+
+<script>
+// ── CONFIG ────────────────────────────────────────────────────
+const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycby6CxZGSDHfAN5FP0yJ0nZa1nt7U6VjBjIn8dIkXc3ML8VgFkT4457vU8y8c11tkCBOKw/exec";
+// ─────────────────────────────────────────────────────────────
+
+const INSTRUCTORS = [
+  "Berrett, Cameron","Christensen, Kyle","Clephane, Christopher",
+  "Haws, Jim","Imana, Jordyn","Mortimer, Terance",
+  "Pickup, Steven","Wilson, Peter"
+];
+const ID_TEAM = [
+  "Alldredge, Chris","Cochrane, John","Farar, Kaleb","Kuramitsu, Andrea",
+  "Langoski, Liz","Ribera, Joe","Torgerson, Ken","Weddell, Adam"
+];
+const MATERIALS = {
+  online: ["Course scripts","Online workbook","Videos"],
+  live:   ["Slide deck","Print workbook"],
+  both:   ["Course scripts","Online workbook","Videos","Slide deck","Print workbook","Final practical exam"]
+};
+const SOL_DEFS = {
+  "bandage":         "Implement a temporary fix now; plan a permanent solution for the next major update.",
+  "medicate":        "Implement an immediate, permanent correction now. No further action needed.",
+  "trauma-surgery":  "Take time now to implement a polished, permanent solution ASAP.",
+  "elective-surgery":"No immediate action needed. Plan a permanent solution for the next update.",
+  "waiting-room":    "No immediate action needed. Add to backlog to address when time/resources allow."
+};
+const SEV_CHIP = { High:"c-red", Medium:"c-amber", Low:"c-green" };
+const PTYPE_CHIP = { Inaccuracy:"c-red", Process:"c-amber", Improvement:"c-blue", Aesthetic:"c-gray" };
+
+// AI analysis state
+let aiValues = { ptype: null, sev: null, eff: null, prev: null };
+let aiOverrides = {};
+let analysisAttempted = false;
+
+let currentStep = 1;
+
+// ── NAVIGATION ────────────────────────────────────────────────
+function go(step) {
+  if (step > currentStep) {
+    if (!validate(currentStep)) return;
+    if (step === 4 && !analysisAttempted) {
+      // Transition, then kick off analysis
+      hidePanel(currentStep); markDone(currentStep);
+      currentStep = 4;
+      showPanel(4); markActive(4);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      runAnalysis();
+      return;
+    }
+    if (step === 5) buildSolRec();
+    if (step === 6) buildReview();
+  }
+  hidePanel(currentStep); markDone(currentStep);
+  currentStep = step;
+  showPanel(step); markActive(step);
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function hidePanel(s) {
+  const p = document.getElementById("panel" + s);
+  if (p) p.classList.remove("active");
+}
+function showPanel(s) {
+  const id = (s === "sending") ? "panel-sending" : (s === "done") ? "panel-done" : "panel" + s;
+  const p = document.getElementById(id);
+  if (p) p.classList.add("active");
+}
+function markDone(s) {
+  const p = document.getElementById("pip" + s);
+  if (p) { p.classList.remove("active"); p.classList.add("done"); }
+}
+function markActive(s) {
+  const p = document.getElementById("pip" + s);
+  if (p) { p.classList.remove("done"); p.classList.add("active"); }
+}
+
+// ── VALIDATION ────────────────────────────────────────────────
+function validate(step) {
+  let ok = true;
+  const err  = id => { document.getElementById(id).classList.add("show"); ok = false; };
+  const clr  = id => document.getElementById(id).classList.remove("show");
+  if (step === 1) {
+    (document.getElementById("r-role").value && getReporterName()) ? clr("e1a") : err("e1a");
+    getVal("disc") ? clr("e1b") : err("e1b");
+  }
+  if (step === 2) {
+    document.getElementById("course-sel").value ? clr("e2a") : err("e2a");
+    document.getElementById("brief").value.trim() ? clr("e2b") : err("e2b");
+  }
+  if (step === 3) {
+    getVal("ver") ? clr("e3a") : err("e3a");
+  }
+  if (step === 5) {
+    getVal("sol") ? clr("e5a") : err("e5a");
+  }
+  return ok;
+}
+
+// ── HELPERS ───────────────────────────────────────────────────
+function getVal(name) {
+  const el = document.querySelector(`input[name="${name}"]:checked`);
+  return el ? el.value : "";
+}
+function getReporterName() {
+  const role = document.getElementById("r-role").value;
+  if (role === "other") return document.getElementById("r-other").value.trim();
+  return document.getElementById("r-name").value;
+}
+function cc(tid, cid, max) {
+  document.getElementById(cid).textContent = `${document.getElementById(tid).value.length} / ${max}`;
+}
+function generateId() {
+  const d = new Date(), p = n => String(n).padStart(2,"0");
+  return `C4CT-${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}-${Math.random().toString(36).slice(2,6).toUpperCase()}`;
+}
+function fmtDate(d) {
+  const p = n => String(n).padStart(2,"0");
+  return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`;
+}
+function teamLabel(v) {
+  return {instructor:"Instructor Team", id:"Instructional Design Team", other:"Other"}[v] || v;
+}
+function effectiveVal(field) {
+  return aiOverrides[field] || aiValues[field];
+}
+
+function buildNameList() {
+  const role = document.getElementById("r-role").value;
+  document.getElementById("name-select-wrap").style.display = "none";
+  document.getElementById("name-text-wrap").style.display = "none";
+  if (role === "other") { document.getElementById("name-text-wrap").style.display = "block"; return; }
+  const list = role === "instructor" ? INSTRUCTORS : role === "id" ? ID_TEAM : [];
+  if (!list.length) return;
+  const sel = document.getElementById("r-name");
+  sel.innerHTML = '<option value="">Select name…</option>' + list.map(n=>`<option value="${n}">${n}</option>`).join("");
+  document.getElementById("name-select-wrap").style.display = "block";
+}
+
+function buildMaterials() {
+  const ver = getVal("ver");
+  document.getElementById("mats-wrap").style.display = "block";
+  document.getElementById("mats-list").innerHTML = (MATERIALS[ver]||[]).map(m=>
+    `<label class="copt"><input type="checkbox" value="${m}"> ${m}</label>`).join("");
+  document.querySelectorAll("#ver-group .ropt").forEach(r=>r.classList.remove("sel"));
+  const chk = document.querySelector('input[name="ver"]:checked');
+  if (chk) chk.closest(".ropt").classList.add("sel");
+}
+
+// ── AI ANALYSIS ───────────────────────────────────────────────
+const STATUS_MSGS = [
+  "Reading course materials",
+  "Reviewing activity context",
+  "Assessing severity and effort",
+  "Finalizing analysis"
+];
+
+async function runAnalysis() {
+  analysisAttempted = true;
+  document.getElementById("ai-loading").style.display = "block";
+  document.getElementById("ai-error").style.display = "none";
+  document.getElementById("ai-results").style.display = "none";
+  document.getElementById("step4-btns").style.display = "none";
+
+  // Rotate status messages
+  let msgIdx = 0;
+  const msgEl = document.getElementById("ai-status-msg");
+  const msgInterval = setInterval(() => {
+    msgIdx = (msgIdx + 1) % STATUS_MSGS.length;
+    msgEl.textContent = STATUS_MSGS[msgIdx];
+  }, 1800);
+
+  const course     = document.getElementById("course-sel").value;
+  const activityId = document.getElementById("activity-id").value.trim();
+  const desc       = document.getElementById("brief").value.trim();
+  const ver        = getVal("ver");
+  const mats       = [...document.querySelectorAll("#mats-list input:checked")].map(c=>c.value);
+  const addl       = document.getElementById("addl").value.trim();
+
+  try {
+    if (APPS_SCRIPT_URL === "YOUR_APPS_SCRIPT_WEB_APP_URL_HERE") {
+      // Demo mode — simulate a response without a real endpoint
+      await new Promise(r => setTimeout(r, 2200));
+      clearInterval(msgInterval);
+      const demo = {
+        ptype: "Aesthetic", ptypeReason: "Demo mode: paste your Apps Script URL to enable live analysis.",
+        sev: "Medium",      sevReason:   "Demo mode: severity will be determined by the AI in production.",
+        eff: "Medium",      effReason:   "Demo mode: effort will be determined by the AI in production.",
+        prev: "Low",        prevReason:  "Demo mode: prevalence will be determined by the AI in production."
+      };
+      aiValues = demo;
+      renderAnalysisResults(demo);
+      return;
+    }
+
+    const response = await fetch(APPS_SCRIPT_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        action: "analyze",
+        course, activityId, description: desc,
+        version: ver, materials: mats, additionalDetails: addl
+      })
+    });
+
+    clearInterval(msgInterval);
+
+    if (!response.ok) throw new Error(`Request failed: ${response.status}`);
+    const result = await response.json();
+    if (!result.success) throw new Error(result.error || "Analysis failed");
+
+    const a = result.analysis;
+    const parsed = {
+      ptype:       a.problemType,
+      ptypeReason: a.problemTypeReasoning,
+      sev:         a.severity,
+      sevReason:   a.severityReasoning,
+      eff:         a.effort,
+      effReason:   a.effortReasoning,
+      prev:        a.prevalence,
+      prevReason:  a.prevalenceReasoning
+    };
+
+    aiValues = parsed;
+    renderAnalysisResults(parsed);
+
+  } catch (err) {
+    clearInterval(msgInterval);
+    document.getElementById("ai-loading").style.display = "none";
+    document.getElementById("ai-error").style.display = "block";
+    renderManualFallback();
+    document.getElementById("step4-btns").style.display = "flex";
+  }
+}
+
+function renderAnalysisResults(parsed) {
+  document.getElementById("ai-loading").style.display = "none";
+
+  // Problem type
+  const ptChip = document.getElementById("chip-ptype");
+  ptChip.textContent = parsed.ptype;
+  ptChip.className = "chip " + (PTYPE_CHIP[parsed.ptype] || "c-gray");
+  document.getElementById("reason-ptype").textContent = parsed.ptypeReason;
+
+  // Severity
+  const sevChip = document.getElementById("chip-sev");
+  sevChip.textContent = parsed.sev;
+  sevChip.className = "chip " + (SEV_CHIP[parsed.sev] || "c-gray");
+  document.getElementById("reason-sev").textContent = parsed.sevReason;
+
+  // Effort
+  const effChip = document.getElementById("chip-eff");
+  effChip.textContent = parsed.eff;
+  effChip.className = "chip " + (SEV_CHIP[parsed.eff] || "c-gray");
+  document.getElementById("reason-eff").textContent = parsed.effReason;
+
+  // Prevalence
+  const prevChip = document.getElementById("chip-prev");
+  prevChip.textContent = parsed.prev;
+  prevChip.className = "chip " + (SEV_CHIP[parsed.prev] || "c-gray");
+  document.getElementById("reason-prev").textContent = parsed.prevReason;
+
+  document.getElementById("ai-results").style.display = "block";
+  document.getElementById("step4-btns").style.display = "flex";
+}
+
+// ── OVERRIDE CONTROLS ─────────────────────────────────────────
+function toggleOverride(field) {
+  const opts = document.getElementById("override-" + field);
+  opts.classList.toggle("open");
+  const lbl = opts.previousElementSibling;
+  lbl.textContent = opts.classList.contains("open") ? "▾ Override" : "▸ Override";
+}
+
+function setOverride(field, value) {
+  aiOverrides[field] = value;
+  const chipId = { ptype:"chip-ptype", sev:"chip-sev", eff:"chip-eff", prev:"chip-prev" }[field];
+  const chip = document.getElementById(chipId);
+  const chipClass = field === "ptype" ? (PTYPE_CHIP[value]||"c-gray") : (SEV_CHIP[value]||"c-gray");
+  chip.textContent = value + " ✎";
+  chip.className = "chip " + chipClass;
+
+  // Highlight chosen override button, mark others unchosen
+  document.querySelectorAll(`#override-${field} .override-btn`).forEach(btn => {
+    btn.classList.remove("chosen", "override-active");
+    if (btn.textContent === value) btn.classList.add("override-active");
+  });
+
+  // Collapse override panel
+  const opts = document.getElementById("override-" + field);
+  opts.classList.remove("open");
+  opts.previousElementSibling.textContent = "▸ Override";
+}
+
+// Manual fallback when API fails
+function renderManualFallback() {
+  const fields = [
+    { key:"ptype", label:"Problem type", opts:["Inaccuracy","Process","Improvement","Aesthetic"] },
+    { key:"sev",   label:"Severity",     opts:["High","Medium","Low"] },
+    { key:"eff",   label:"Effort",       opts:["High","Medium","Low"] },
+    { key:"prev",  label:"Prevalence",   opts:["High","Medium","Low"] }
+  ];
+  document.getElementById("manual-fallback").innerHTML = fields.map(f => `
+    <div style="margin-bottom:14px">
+      <div class="sec" style="margin-top:0">${f.label}</div>
+      <div class="radio-group">${f.opts.map(o =>
+        `<label class="ropt"><input type="radio" name="manual-${f.key}" value="${o}" onchange="aiValues.${f.key}='${o}'">
+          <div><div class="rl">${o}</div></div></label>`).join("")}
+      </div>
+    </div>`).join("<hr class='div'>");
+}
+
+// ── SOLUTION RECOMMENDATION ───────────────────────────────────
+function buildSolRec() {
+  const sev = effectiveVal("sev"), eff = effectiveVal("eff"), prev = effectiveVal("prev");
+  let rec = "waiting-room";
+  if (sev==="High" && eff==="Low")    rec = "medicate";
+  else if (sev==="High" && eff==="Medium") rec = "bandage";
+  else if (sev==="High" && eff==="High")   rec = "trauma-surgery";
+  else if (sev==="Medium" && prev==="High") rec = "bandage";
+  else if (sev==="Medium") rec = "elective-surgery";
+  const name = rec.split("-").map(w=>w[0].toUpperCase()+w.slice(1)).join(" ");
+  document.getElementById("sol-rec").innerHTML =
+    `<div style="font-size:12px;color:#777;margin-bottom:8px">Based on the analysis, the recommended solution is:</div>
+     <div class="sol-rec"><div class="sol-name">${name}</div><div class="sol-def">${SOL_DEFS[rec]}</div></div>
+     <div style="font-size:12px;color:#aaa;margin-bottom:14px">You can accept this or choose a different solution type below.</div>`;
+  const radio = document.querySelector(`input[name="sol"][value="${rec}"]`);
+  if (radio) { radio.checked = true; radio.closest(".ropt").classList.add("sel"); }
+}
+
+// ── REVIEW SUMMARY ────────────────────────────────────────────
+function buildReview() {
+  const mats = [...document.querySelectorAll("#mats-list input:checked")].map(c=>c.value);
+  const sol = getVal("sol");
+  const solName = sol.split("-").map(w=>w[0].toUpperCase()+w.slice(1)).join(" ");
+  const addl = document.getElementById("addl").value.trim();
+  const solNotes = document.getElementById("solnotes").value.trim();
+  const course = document.getElementById("course-sel").value;
+  const actId = document.getElementById("activity-id").value.trim();
+
+  const analysisField = (field, label) => {
+    const ai = aiValues[field];
+    const ov = aiOverrides[field];
+    const val = ov || ai;
+    const chipCls = field === "ptype" ? (PTYPE_CHIP[val]||"c-gray") : (SEV_CHIP[val]||"c-gray");
+    return `<div class="rf"><div class="rk">${label}</div>
+      <div class="rv overridden">
+        <span class="chip ${chipCls}" style="margin:0">${val}</span>
+        ${ov ? `<span class="override-tag">overridden</span>` : `<span style="font-size:11px;color:#aaa">AI determined</span>`}
+      </div></div>`;
+  };
+
+  document.getElementById("review-body").innerHTML = `
+    <div class="review-card">
+      <div class="rc-title">Reporter</div>
+      <div class="rf"><div class="rk">Name</div><div class="rv">${getReporterName()}</div></div>
+      <div class="rf"><div class="rk">Team</div><div class="rv">${teamLabel(document.getElementById("r-role").value)}</div></div>
+      <div class="rf"><div class="rk">Discovery</div><div class="rv">${getVal("disc")}</div></div>
+    </div>
+    <div class="review-card">
+      <div class="rc-title">Problem</div>
+      <div class="rf"><div class="rk">Course</div><div class="rv">${course}${actId ? ` · ${actId}` : ""}</div></div>
+      <div class="rf"><div class="rk">Description</div><div class="rv">${document.getElementById("brief").value.trim()}</div></div>
+      <div class="rf"><div class="rk">Version</div><div class="rv">${getVal("ver")==="both"?"Both":getVal("ver")==="online"?"C4CT Online":"C4CT Live"}</div></div>
+      ${mats.length?`<div class="rf"><div class="rk">Materials</div><div class="rv">${mats.join(", ")}</div></div>`:""}
+      ${addl?`<div class="rf"><div class="rk">Additional details</div><div class="rv">${addl}</div></div>`:""}
+    </div>
+    <div class="review-card">
+      <div class="rc-title">Analysis &amp; Solution</div>
+      ${analysisField("ptype","Problem type")}
+      ${analysisField("sev","Severity")}
+      ${analysisField("eff","Effort")}
+      ${analysisField("prev","Prevalence")}
+      <div class="rf"><div class="rk">Solution type</div><div class="rv">${solName}</div></div>
+      ${solNotes?`<div class="rf"><div class="rk">Solution notes</div><div class="rv">${solNotes}</div></div>`:""}
+    </div>`;
+}
+
+// ── RADIO CARD SELECTION SYNC ─────────────────────────────────
+document.addEventListener("change", e => {
+  if (e.target.type !== "radio") return;
+  const group = e.target.closest(".radio-group");
+  if (!group) return;
+  group.querySelectorAll(".ropt").forEach(r=>r.classList.remove("sel"));
+  e.target.closest(".ropt").classList.add("sel");
+});
+
+// ── SUBMIT ────────────────────────────────────────────────────
+async function submitReport() {
+  document.getElementById("submit-btn").disabled = true;
+  const reportId = generateId();
+  const dateSubmitted = fmtDate(new Date());
+  const mats = [...document.querySelectorAll("#mats-list input:checked")].map(c=>c.value);
+  const rawVer = getVal("ver");
+
+  const payload = {
+    reportId, dateSubmitted,
+    reporterName:      getReporterName(),
+    team:              teamLabel(document.getElementById("r-role").value),
+    discovery:         getVal("disc"),
+    course:            document.getElementById("course-sel").value,
+    activityId:        document.getElementById("activity-id").value.trim(),
+    problemType:       effectiveVal("ptype"),
+    problemTypeSource: aiOverrides.ptype ? "Reporter override" : "AI determined",
+    version:           rawVer,
+    materials:         mats,
+    description:       document.getElementById("brief").value.trim(),
+    additionalDetails: document.getElementById("addl").value.trim(),
+    severity:          effectiveVal("sev"),
+    severitySource:    aiOverrides.sev ? "Reporter override" : "AI determined",
+    effort:            effectiveVal("eff"),
+    effortSource:      aiOverrides.eff ? "Reporter override" : "AI determined",
+    prevalence:        effectiveVal("prev"),
+    prevalenceSource:  aiOverrides.prev ? "Reporter override" : "AI determined",
+    solutionType:      getVal("sol"),
+    solutionNotes:     document.getElementById("solnotes").value.trim()
+  };
+
+  hidePanel(6);
+  showPanel("sending");
+
+  try {
+    if (APPS_SCRIPT_URL === "YOUR_APPS_SCRIPT_WEB_APP_URL_HERE") {
+      await new Promise(r => setTimeout(r, 1200));
+      showConfirmation(reportId);
+      return;
+    }
+    const res = await fetch(APPS_SCRIPT_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
+    const result = await res.json();
+    showConfirmation(result.reportId || reportId);
+  } catch (err) {
+    hidePanel("sending");
+    showPanel(6);
+    document.getElementById("submit-btn").disabled = false;
+    alert("Submission failed: " + err.message);
+  }
+}
+
+function showConfirmation(reportId) {
+  hidePanel("sending");
+  document.getElementById("conf-id").textContent = reportId;
+  showPanel("done");
+  document.querySelectorAll(".pip").forEach(p=>{p.classList.remove("active");p.classList.add("done");});
+}
+
+function resetForm() {
+  currentStep = 1; analysisAttempted = false;
+  aiValues = { ptype:null, sev:null, eff:null, prev:null };
+  aiOverrides = {};
+  document.querySelectorAll(".panel").forEach(p=>p.classList.remove("active"));
+  document.querySelectorAll(".pip").forEach(p=>{p.classList.remove("active","done");});
+  document.getElementById("panel1").classList.add("active");
+  document.getElementById("pip1").classList.add("active");
+  document.querySelectorAll("input[type=radio],input[type=checkbox]").forEach(i=>i.checked=false);
+  document.querySelectorAll(".ropt").forEach(r=>r.classList.remove("sel"));
+  document.querySelectorAll("select").forEach(s=>s.selectedIndex=0);
+  document.querySelectorAll("textarea,input[type=text]").forEach(i=>i.value="");
+  document.getElementById("name-select-wrap").style.display="none";
+  document.getElementById("name-text-wrap").style.display="none";
+  document.getElementById("mats-wrap").style.display="none";
+  document.getElementById("ai-results").style.display="none";
+  document.getElementById("ai-error").style.display="none";
+  document.getElementById("ai-loading").style.display="block";
+  document.getElementById("step4-btns").style.display="none";
+  document.querySelectorAll(".err").forEach(e=>e.classList.remove("show"));
+  document.querySelectorAll(".override-opts").forEach(o=>o.classList.remove("open"));
+  ["cc1","cc2","cc3"].forEach((id,i)=>{
+    const el=document.getElementById(id);
+    if(el)el.textContent="0 / "+(i===0?800:1000);
+  });
+  document.getElementById("submit-btn").disabled=false;
+  window.scrollTo({top:0});
+}
+</script>
+</body>
+</html>
